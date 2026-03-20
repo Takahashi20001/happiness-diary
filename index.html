@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>感情見える化日記 — 幸福度分析ダッシュボード</title>
+  <meta name="description" content="日々の行動と幸福度を記録し、重回帰分析で幸福度の要因を統計的に分析する感情見える化日記アプリ">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+JP:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <!-- ヘッダー -->
+  <header class="app-header">
+    <div class="header-content">
+      <div class="logo">
+        <span class="logo-icon">✨</span>
+        <h1>感情見える化日記</h1>
+      </div>
+      <p class="subtitle">行動を記録し、幸福の方程式を解き明かす</p>
+    </div>
+  </header>
+
+  <!-- タブナビゲーション -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="record" id="tab-record">
+      <span class="tab-icon">📝</span>
+      <span class="tab-label">記録</span>
+    </button>
+    <button class="tab-btn" data-tab="graph" id="tab-graph">
+      <span class="tab-icon">📊</span>
+      <span class="tab-label">グラフ</span>
+    </button>
+    <button class="tab-btn" data-tab="analysis" id="tab-analysis">
+      <span class="tab-icon">🧠</span>
+      <span class="tab-label">分析</span>
+    </button>
+    <div class="tab-indicator"></div>
+  </nav>
+
+  <!-- メインコンテンツ -->
+  <main class="main-content">
+
+    <!-- 記録タブ -->
+    <section class="tab-panel active" id="panel-record">
+      <!-- 入力フォーム -->
+      <div class="card form-card" id="entry-form-card">
+        <h2 class="card-title">
+          <span class="card-icon">📅</span>
+          今日の記録
+        </h2>
+        <form id="entry-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-date">日付</label>
+              <input type="date" id="input-date" required>
+            </div>
+            <div class="form-group">
+              <label for="input-happiness">幸福度</label>
+              <div class="happiness-input-wrapper">
+                <input type="range" id="input-happiness" min="0" max="100" value="50" class="happiness-slider">
+                <span class="happiness-value" id="happiness-display">50</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-steps">
+                <span class="input-icon">🚶</span> 歩数
+              </label>
+              <input type="number" id="input-steps" min="0" max="100000" placeholder="例: 8000" required>
+              <span class="unit">歩</span>
+            </div>
+            <div class="form-group">
+              <label for="input-sleep">
+                <span class="input-icon">😴</span> 睡眠時間
+              </label>
+              <input type="number" id="input-sleep" min="0" max="24" step="0.5" placeholder="例: 7.5" required>
+              <span class="unit">時間</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>
+                <span class="input-icon">🍽️</span> 食事スコア
+              </label>
+              <div class="star-rating" id="input-meal">
+                <button type="button" class="star" data-value="1">★</button>
+                <button type="button" class="star" data-value="2">★</button>
+                <button type="button" class="star" data-value="3">★</button>
+                <button type="button" class="star" data-value="4">★</button>
+                <button type="button" class="star" data-value="5">★</button>
+              </div>
+              <input type="hidden" id="input-meal-value" value="3">
+            </div>
+            <div class="form-group">
+              <label for="input-conversation">
+                <span class="input-icon">💬</span> 会話時間
+              </label>
+              <input type="number" id="input-conversation" min="0" max="1440" placeholder="例: 60" required>
+              <span class="unit">分</span>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="input-exercise">
+                <span class="input-icon">💪</span> 運動時間
+              </label>
+              <input type="number" id="input-exercise" min="0" max="1440" placeholder="例: 30" required>
+              <span class="unit">分</span>
+            </div>
+            <div class="form-group">
+              <label for="input-memo">
+                <span class="input-icon">📝</span> メモ
+              </label>
+              <textarea id="input-memo" placeholder="今日の出来事など..." rows="2"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-save">
+              <span class="btn-icon">💾</span> 保存する
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-cancel" style="display:none;">
+              キャンセル
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- 記録一覧 -->
+      <div class="card records-card">
+        <h2 class="card-title">
+          <span class="card-icon">📋</span>
+          記録一覧
+          <span class="record-count" id="record-count">0件</span>
+        </h2>
+        <div class="records-list" id="records-list">
+          <div class="empty-state" id="empty-state">
+            <span class="empty-icon">📭</span>
+            <p>まだ記録がありません</p>
+            <p class="empty-sub">上のフォームから今日の記録を始めましょう！</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- グラフタブ -->
+    <section class="tab-panel" id="panel-graph">
+      <div class="card chart-card">
+        <h2 class="card-title">
+          <span class="card-icon">📈</span>
+          幸福度の推移
+        </h2>
+        <div class="chart-container">
+          <canvas id="chart-happiness"></canvas>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <h2 class="card-title">
+          <span class="card-icon">📊</span>
+          行動指標の推移
+        </h2>
+        <div class="chart-filters">
+          <label class="chart-filter"><input type="checkbox" checked data-metric="steps"> 🚶 歩数</label>
+          <label class="chart-filter"><input type="checkbox" checked data-metric="sleep"> 😴 睡眠</label>
+          <label class="chart-filter"><input type="checkbox" checked data-metric="meal"> 🍽️ 食事</label>
+          <label class="chart-filter"><input type="checkbox" checked data-metric="conversation"> 💬 会話</label>
+          <label class="chart-filter"><input type="checkbox" checked data-metric="exercise"> 💪 運動</label>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-metrics"></canvas>
+        </div>
+      </div>
+      <div class="card chart-card">
+        <h2 class="card-title">
+          <span class="card-icon">🔗</span>
+          幸福度と各指標の散布図
+        </h2>
+        <div class="scatter-grid" id="scatter-grid">
+          <div class="scatter-item"><canvas id="scatter-steps"></canvas></div>
+          <div class="scatter-item"><canvas id="scatter-sleep"></canvas></div>
+          <div class="scatter-item"><canvas id="scatter-meal"></canvas></div>
+          <div class="scatter-item"><canvas id="scatter-conversation"></canvas></div>
+          <div class="scatter-item"><canvas id="scatter-exercise"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 分析タブ -->
+    <section class="tab-panel" id="panel-analysis">
+      <div class="card analysis-card" id="analysis-status-card">
+        <h2 class="card-title">
+          <span class="card-icon">🧠</span>
+          重回帰分析
+        </h2>
+        <div id="analysis-status">
+          <div class="analysis-notice">
+            <span class="notice-icon">ℹ️</span>
+            <p>分析を実行するには、少なくとも<strong>7件</strong>以上のデータが必要です。</p>
+            <p class="current-count">現在のデータ件数: <span id="analysis-data-count">0</span>件</p>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-analyze" id="btn-analyze" disabled>
+          <span class="btn-icon">⚡</span> 分析を実行
+        </button>
+      </div>
+
+      <!-- 分析結果 -->
+      <div id="analysis-results" style="display:none;">
+        <div class="card">
+          <h2 class="card-title">
+            <span class="card-icon">🏆</span>
+            幸福度への影響ランキング
+          </h2>
+          <div id="ranking-list" class="ranking-list"></div>
+        </div>
+
+        <div class="card chart-card">
+          <h2 class="card-title">
+            <span class="card-icon">📊</span>
+            回帰係数（標準化）
+          </h2>
+          <div class="chart-container">
+            <canvas id="chart-coefficients"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title">
+            <span class="card-icon">📐</span>
+            統計サマリー
+          </h2>
+          <div class="stats-grid" id="stats-grid"></div>
+          <div class="stats-table-wrapper">
+            <table class="stats-table" id="stats-table">
+              <thead>
+                <tr>
+                  <th>変数</th>
+                  <th>回帰係数 (β)</th>
+                  <th>標準誤差</th>
+                  <th>t値</th>
+                  <th>有意性</th>
+                </tr>
+              </thead>
+              <tbody id="stats-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card advice-card">
+          <h2 class="card-title">
+            <span class="card-icon">💡</span>
+            AIアドバイス
+          </h2>
+          <div id="advice-content" class="advice-content"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- フッター -->
+  <footer class="app-footer">
+    <p>感情見える化日記 — データで幸福を科学する 🔬</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
